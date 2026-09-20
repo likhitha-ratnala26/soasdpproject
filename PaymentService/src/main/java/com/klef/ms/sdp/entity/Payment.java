@@ -33,9 +33,6 @@ public class Payment {
     private String bId;
 
     @Column(nullable = false)
-    private Long userId;
-
-    @Column(nullable = false)
     private Double amount;
  
     @Column(nullable = false)

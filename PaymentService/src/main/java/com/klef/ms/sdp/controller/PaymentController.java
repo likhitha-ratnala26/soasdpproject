@@ -22,7 +22,7 @@ public class PaymentController {
         this.service = service;
     }
 
-    @PostMapping
+    @PostMapping("/makepayment")
     public ResponseEntity<PaymentResponse> makePayment(
             @Valid @RequestBody PaymentRequest request) {
 
@@ -32,7 +32,7 @@ public class PaymentController {
         );
     }
 
-    @GetMapping
+    @GetMapping("/displayallpayments")
     public ResponseEntity<List<PaymentResponse>> getAllPayments() {
 
         return ResponseEntity.ok(service.getAllPayments());

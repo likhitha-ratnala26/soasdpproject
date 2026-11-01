@@ -22,4 +22,11 @@ public class PaymentRequest {
     @NotNull(message = "Amount is required")
     @DecimalMin(value = "0.01", message = "Amount must be greater than 0")
     private BigDecimal amount;
+
+    @NotNull(message = "Winner ID is required")
+    @Positive(message = "Winner ID must be positive")
+    private Long winnerId;
+
+    @NotNull(message = "Auction status is required")
+    private String auctionStatus;
 }

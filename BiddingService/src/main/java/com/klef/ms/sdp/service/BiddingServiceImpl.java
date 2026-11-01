@@ -1,6 +1,6 @@
 package com.klef.ms.sdp.service;
 
-import com.klef.ms.sdp.client.AuctionClient;
+import com.klef.ms.sdp.client.AuctionClientCircuitBreaker;
 import com.klef.ms.sdp.dto.BidRequest;
 import com.klef.ms.sdp.dto.BidResponse;
 import com.klef.ms.sdp.entity.Bid;
@@ -17,16 +17,21 @@ import java.util.List;
 public class BiddingServiceImpl implements BiddingService {
 
     private final BidRepository bidRepository;
-    private final AuctionClient auctionClient;
+    private final AuctionClientCircuitBreaker auctionClientCircuitBreaker;
 
     @Override
     public BidResponse placeBid(BidRequest request) {
 
         try {
-            auctionClient.getAuctionById(
+
+            auctionClientCircuitBreaker.getAuctionById(
                     request.getAuctionId()
             );
+
         } catch (Exception e) {
+
+            e.printStackTrace();
+
             throw new ResourceNotFoundException(
                     "Auction not found with ID: "
                             + request.getAuctionId()
@@ -36,11 +41,15 @@ public class BiddingServiceImpl implements BiddingService {
         Boolean valid;
 
         try {
-            valid = auctionClient.validateBid(
-                    request.getAuctionId(),
-                    request.getBidAmount()
-            );
+
+            valid =
+                    auctionClientCircuitBreaker.validateBid(
+                            request.getAuctionId(),
+                            request.getBidAmount()
+                    );
+
         } catch (Exception e) {
+
             throw new InvalidBidException(
                     "Unable to validate bid for auction ID: "
                             + request.getAuctionId()
@@ -48,6 +57,7 @@ public class BiddingServiceImpl implements BiddingService {
         }
 
         if (!Boolean.TRUE.equals(valid)) {
+
             throw new InvalidBidException(
                     "Bid amount must be greater than the current bid "
                             + "and auction must be active"
@@ -55,12 +65,15 @@ public class BiddingServiceImpl implements BiddingService {
         }
 
         try {
-            auctionClient.updateHighestBid(
+
+            auctionClientCircuitBreaker.updateHighestBid(
                     request.getAuctionId(),
                     request.getBidderId(),
                     request.getBidAmount()
             );
+
         } catch (Exception e) {
+
             throw new InvalidBidException(
                     "Bid could not be accepted: "
                             + e.getMessage()
@@ -73,7 +86,8 @@ public class BiddingServiceImpl implements BiddingService {
         bid.setBidderId(request.getBidderId());
         bid.setBidAmount(request.getBidAmount());
 
-        Bid savedBid = bidRepository.save(bid);
+        Bid savedBid =
+                bidRepository.save(bid);
 
         return convertToResponse(savedBid);
     }
@@ -96,7 +110,9 @@ public class BiddingServiceImpl implements BiddingService {
             Long auctionId) {
 
         return bidRepository
-                .findByAuctionIdOrderByBidAmountDesc(auctionId)
+                .findByAuctionIdOrderByBidAmountDesc(
+                        auctionId
+                )
                 .stream()
                 .map(this::convertToResponse)
                 .toList();
@@ -106,16 +122,17 @@ public class BiddingServiceImpl implements BiddingService {
     public BidResponse getHighestBid(
             Long auctionId) {
 
-        Bid bid = bidRepository
-                .findTopByAuctionIdOrderByBidAmountDesc(
-                        auctionId
-                )
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "No bids found for auction ID: "
-                                        + auctionId
+        Bid bid =
+                bidRepository
+                        .findTopByAuctionIdOrderByBidAmountDesc(
+                                auctionId
                         )
-                );
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "No bids found for auction ID: "
+                                                + auctionId
+                                )
+                        );
 
         return convertToResponse(bid);
     }

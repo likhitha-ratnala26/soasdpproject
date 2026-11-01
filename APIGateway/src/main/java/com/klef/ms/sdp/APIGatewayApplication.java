@@ -7,6 +7,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class APIGatewayApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(APIGatewayApplication.class, args);
+        SpringApplication.run(
+                APIGatewayApplication.class,
+                args
+        );
     }
 }

@@ -5,9 +5,12 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "PaymentService")
+@FeignClient(
+        name = "PaymentService",
+        configuration = PaymentFeignConfig.class
+)
 public interface PaymentClient {
 
-    @PostMapping("/payments")
+    @PostMapping("/payments/makepayment")
     void createPayment(@RequestBody PaymentRequest request);
 }

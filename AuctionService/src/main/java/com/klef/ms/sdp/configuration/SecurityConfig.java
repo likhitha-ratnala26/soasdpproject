@@ -19,153 +19,181 @@ public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
 
-    public SecurityConfig(JwtFilter jwtFilter) {
-        this.jwtFilter = jwtFilter;
+    public SecurityConfig(
+            JwtFilter jwtFilter) {
+
+        this.jwtFilter =
+                jwtFilter;
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+    public SecurityFilterChain
+    securityFilterChain(
+            HttpSecurity http)
             throws Exception {
 
         http
-            // =========================
-            // CSRF
-            // =========================
-            .csrf(csrf -> csrf.disable())
-
-            // =========================
-            // Stateless JWT session
-            // =========================
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
-            )
-
-            // =========================
-            // Authentication failure
-            // 401 Unauthorized
-            // =========================
-            .exceptionHandling(exception -> exception
-
-                .authenticationEntryPoint(
-                    (request, response, authException) -> {
-
-                        response.setStatus(
-                            HttpServletResponse.SC_UNAUTHORIZED
-                        );
-
-                        response.setContentType(
-                            "text/plain"
-                        );
-
-                        response.getWriter().write(
-                            "Unauthorized"
-                        );
-                    }
+                .csrf(
+                        csrf ->
+                                csrf.disable()
                 )
 
-                // =========================
-                // Authorization failure
-                // 403 Forbidden
-                // =========================
-                .accessDeniedHandler(
-                    (request, response, accessDeniedException) -> {
-
-                        response.setStatus(
-                            HttpServletResponse.SC_FORBIDDEN
-                        );
-
-                        response.setContentType(
-                            "text/plain"
-                        );
-
-                        response.getWriter().write(
-                            "Forbidden"
-                        );
-                    }
+                .sessionManagement(
+                        session ->
+                                session.sessionCreationPolicy(
+                                        SessionCreationPolicy.STATELESS
+                                )
                 )
-            )
 
-            // =========================
-            // Authorization rules
-            // =========================
-            .authorizeHttpRequests(auth -> auth
+                .exceptionHandling(
+                        exception ->
+                                exception
 
-                // Swagger
-                .requestMatchers(
-                    "/swagger-ui/**",
-                    "/v3/api-docs/**",
-                    "/swagger-ui.html"
-                ).permitAll()
+                                        .authenticationEntryPoint(
+                                                (
+                                                        request,
+                                                        response,
+                                                        authException
+                                                ) -> {
 
-                // Actuator
-                .requestMatchers(
-                    "/actuator/health"
-                ).permitAll()
+                                                    response.setStatus(
+                                                            HttpServletResponse.SC_UNAUTHORIZED
+                                                    );
 
-                // USER + ADMIN
-                // View auctions
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/auctions",
-                    "/auctions/{id}",
-                    "/auctions/status/{status}"
-                ).hasAnyRole("USER", "ADMIN")
+                                                    response.setContentType(
+                                                            "text/plain"
+                                                    );
 
-                // USER + ADMIN
-                // Validate bid
-                .requestMatchers(
-                    HttpMethod.GET,
-                    "/auctions/{id}/validate-bid"
-                ).hasAnyRole("USER", "ADMIN")
+                                                    response.getWriter()
+                                                            .write(
+                                                                    "Unauthorized"
+                                                            );
+                                                }
+                                        )
 
-                // USER + ADMIN
-                // Place bid
-                .requestMatchers(
-                    HttpMethod.PUT,
-                    "/auctions/{id}/bid"
-                ).hasAnyRole("USER", "ADMIN")
+                                        .accessDeniedHandler(
+                                                (
+                                                        request,
+                                                        response,
+                                                        accessDeniedException
+                                                ) -> {
 
-                // ADMIN ONLY
-                // Create auction
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/auctions"
-                ).hasRole("ADMIN")
+                                                    response.setStatus(
+                                                            HttpServletResponse.SC_FORBIDDEN
+                                                    );
 
-                // ADMIN ONLY
-                // Update auction
-                .requestMatchers(
-                    HttpMethod.PUT,
-                    "/auctions/{id}"
-                ).hasRole("ADMIN")
+                                                    response.setContentType(
+                                                            "text/plain"
+                                                    );
 
-                // ADMIN ONLY
-                // Start auction
-                .requestMatchers(
-                    HttpMethod.PUT,
-                    "/auctions/{id}/start"
-                ).hasRole("ADMIN")
+                                                    response.getWriter()
+                                                            .write(
+                                                                    "Forbidden"
+                                                            );
+                                                }
+                                        )
+                )
 
-                // ADMIN ONLY
-                // Close auction
-                .requestMatchers(
-                    HttpMethod.PUT,
-                    "/auctions/{id}/close"
-                ).hasRole("ADMIN")
+                .authorizeHttpRequests(
+                        auth -> auth
 
-                // Everything else requires authentication
-                .anyRequest().authenticated()
-            )
+                                .requestMatchers(
+                                        "/swagger-ui/**",
+                                        "/v3/api-docs/**",
+                                        "/swagger-ui.html"
+                                )
+                                .permitAll()
 
-            // =========================
-            // JWT Filter
-            // =========================
-            .addFilterBefore(
-                jwtFilter,
-                UsernamePasswordAuthenticationFilter.class
-            );
+                                .requestMatchers(
+                                        "/actuator/health",
+                                        "/actuator/health/**"
+                                )
+                                .permitAll()
+
+                                .requestMatchers(
+                                        "/actuator/circuitbreakers",
+                                        "/actuator/circuitbreakers/**",
+                                        "/actuator/circuitbreakerevents",
+                                        "/actuator/circuitbreakerevents/**"
+                                )
+                                .permitAll()
+
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/auctions",
+                                        "/auctions/{id}",
+                                        "/auctions/status/{status}"
+                                )
+                                .hasAnyRole(
+                                        "USER",
+                                        "ADMIN",
+                                        "SERVICE"
+                                )
+
+                                /*
+                                 * Internal endpoint used
+                                 * by BiddingService.
+                                 */
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/auctions/{id}/validate-bid"
+                                )
+                                .hasRole(
+                                        "SERVICE"
+                                )
+
+                                /*
+                                 * Only BiddingService
+                                 * may update highest bid.
+                                 */
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/auctions/{id}/bid"
+                                )
+                                .hasRole(
+                                        "SERVICE"
+                                )
+
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/auctions"
+                                )
+                                .hasRole(
+                                        "ADMIN"
+                                )
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/auctions/{id}"
+                                )
+                                .hasRole(
+                                        "ADMIN"
+                                )
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/auctions/{id}/start"
+                                )
+                                .hasRole(
+                                        "ADMIN"
+                                )
+
+                                .requestMatchers(
+                                        HttpMethod.PUT,
+                                        "/auctions/{id}/close"
+                                )
+                                .hasRole(
+                                        "ADMIN"
+                                )
+
+                                .anyRequest()
+                                .authenticated()
+                )
+
+                .addFilterBefore(
+                        jwtFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                );
 
         return http.build();
     }

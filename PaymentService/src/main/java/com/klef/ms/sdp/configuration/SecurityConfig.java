@@ -22,28 +22,39 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http) throws Exception {
 
         http
             .csrf(csrf -> csrf.disable())
 
             .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                session.sessionCreationPolicy(
+                    SessionCreationPolicy.STATELESS
+                )
             )
 
             .exceptionHandling(exception -> exception
 
-                .authenticationEntryPoint((request, response, authException) -> {
-                    response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                    response.setContentType("text/plain");
-                    response.getWriter().write("Unauthorized");
-                })
+                .authenticationEntryPoint(
+                    (request, response, authException) -> {
+                        response.setStatus(
+                            HttpServletResponse.SC_UNAUTHORIZED
+                        );
+                        response.setContentType("text/plain");
+                        response.getWriter().write("Unauthorized");
+                    }
+                )
 
-                .accessDeniedHandler((request, response, accessDeniedException) -> {
-                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                    response.setContentType("text/plain");
-                    response.getWriter().write("Forbidden");
-                })
+                .accessDeniedHandler(
+                    (request, response, accessDeniedException) -> {
+                        response.setStatus(
+                            HttpServletResponse.SC_FORBIDDEN
+                        );
+                        response.setContentType("text/plain");
+                        response.getWriter().write("Forbidden");
+                    }
+                )
             )
 
             .authorizeHttpRequests(auth -> auth
@@ -55,18 +66,28 @@ public class SecurityConfig {
                     "/swagger-ui.html"
                 ).permitAll()
 
-                // Actuator health
-                .requestMatchers("/actuator/health").permitAll()
+                // Actuator
+                .requestMatchers(
+                    "/actuator/health"
+                ).permitAll()
 
-                // Payment APIs
-                .requestMatchers(HttpMethod.GET, "/payments")
-                    .hasAnyRole("USER", "ADMIN")
+                // ONLY AuctionService can create payments
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/payments/makepayment"
+                ).hasRole("SERVICE")
 
-                .requestMatchers(HttpMethod.GET, "/payments/{auctionId}")
-                    .hasAnyRole("USER", "ADMIN")
+                // Only ADMIN can view all payments
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/payments/displayallpayments"
+                ).hasRole("ADMIN")
 
-                .requestMatchers(HttpMethod.POST, "/payments")
-                    .hasAnyRole("USER", "ADMIN", "SERVICE")
+                // USER and ADMIN can view a payment
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/payments/{auctionId}"
+                ).hasAnyRole("USER", "ADMIN")
 
                 .anyRequest().authenticated()
             )

@@ -2,6 +2,7 @@ package com.klef.ms.sdp.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,7 +17,10 @@ public class BidRequest {
     @NotNull(message = "Auction ID is required")
     private Long auctionId;
 
-    @NotNull(message = "Bidder ID is required")
+    /*
+     * This value will be overwritten using
+     * the authenticated JWT user ID.
+     */
     private Long bidderId;
 
     @NotNull(message = "Bid amount is required")
